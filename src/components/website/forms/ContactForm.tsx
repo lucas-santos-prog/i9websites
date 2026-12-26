@@ -70,7 +70,7 @@ export default function ContactForm() {
 
     try {
       // Substitua este bloco pela sua mutation / chamada de API
-      const response = await fetch("http://localhost:3000/api/contact", {
+      const response = await fetch(`${process.env.BASE_URL}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
