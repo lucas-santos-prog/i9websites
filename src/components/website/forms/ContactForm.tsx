@@ -69,8 +69,7 @@ export default function ContactForm() {
     setIsPending(true);
 
     try {
-      // Substitua este bloco pela sua mutation / chamada de API
-      const response = await fetch(`${process.env.BASE_URL}/api/contact`, {
+      const response = await fetch(`/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
