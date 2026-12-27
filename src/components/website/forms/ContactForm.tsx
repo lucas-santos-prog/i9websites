@@ -68,10 +68,14 @@ export default function ContactForm() {
     setSubmitError(null);
     setIsPending(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
+
     try {
       const response = await fetch(`/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           name: values.name,
           enterprise: values.company,
@@ -81,18 +85,29 @@ export default function ContactForm() {
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error("Não foi possível enviar sua ideia agora.");
+        throw new Error(
+          typeof data?.error === "string"
+            ? data.error
+            : "Não foi possível enviar sua ideia agora.",
+        );
       }
 
       toast.success("Ideia enviada! Entraremos em contato em breve.");
       reset();
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Erro inesperado ao enviar.";
+      const isAbort = err instanceof DOMException && err.name === "AbortError";
+      const msg = isAbort
+        ? "O envio demorou mais que o esperado. Tente novamente."
+        : err instanceof Error
+          ? err.message
+          : "Erro inesperado ao enviar.";
       setSubmitError(msg);
       toast.error(msg);
     } finally {
+      window.clearTimeout(timeoutId);
       setIsPending(false);
     }
   }
