@@ -16,10 +16,12 @@ const contactSchema = z.object({
   description: z.string().trim().min(1).max(3000),
 });
 
+const port = Number(process.env.SMTP_PORT || 587);
+
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.umbler.com",
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: false, // false para porta 587 (STARTTLS)
+  host: process.env.SMTP_HOST || "smtp.hostinger.com",
+  port,
+  secure: port === 465, // true para 465 (SSL), false para 587 (STARTTLS)
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
@@ -39,10 +41,19 @@ export async function POST(req: NextRequest) {
     }
 
     const { name, enterprise, mail, projectType, description } = parsed.data;
+    const sender = process.env.SMTP_USER;
+
+    if (!sender || !process.env.SMTP_PASS) {
+      console.error("Variáveis SMTP_USER ou SMTP_PASS não configuradas.");
+      return NextResponse.json(
+        { error: "Configuração de e-mail indisponível no servidor." },
+        { status: 500 },
+      );
+    }
 
     await transporter.sendMail({
-      from: `"Site i9 Websites" <${process.env.SMTP_USER}>`,
-      to: process.env.CONTACT_EMAIL || process.env.SMTP_USER,
+      from: `"Site i9 Websites" <${sender}>`,
+      to: process.env.CONTACT_EMAIL || sender,
       replyTo: mail, // ao clicar em "Responder", vai direto para o cliente
       subject: `Novo contato: ${projectType} — ${enterprise}`,
       text: [
@@ -55,9 +66,10 @@ export async function POST(req: NextRequest) {
         description,
       ].join("\n"),
     });
+
     return NextResponse.json({ message: "E-mail enviado com sucesso!" });
   } catch (err) {
-    console.error("Erro ao enviar e-mail pela Umbler:", err);
+    console.error("Erro ao enviar e-mail pela Hostinger:", err);
     return NextResponse.json(
       { error: "Não foi possível enviar o e-mail agora." },
       { status: 500 },
